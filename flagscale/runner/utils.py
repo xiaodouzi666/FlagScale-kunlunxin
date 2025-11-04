@@ -154,7 +154,7 @@ def get_addr():
     return socket.gethostname()
 
 
-def run_local_command(cmd, dryrun=False, query=False):
+def run_local_command(cmd, dryrun=False, query=False, check=True):
     logger.info(f"Run the local command: {cmd}")
     if dryrun:
         return
@@ -162,7 +162,7 @@ def run_local_command(cmd, dryrun=False, query=False):
         result = subprocess.run(
             cmd,
             shell=True,
-            check=True,
+            check=check,
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -173,17 +173,19 @@ def run_local_command(cmd, dryrun=False, query=False):
         result = subprocess.run(
             cmd,
             shell=True,
-            check=True,
+            check=False,
             capture_output=True,
             text=True,
             encoding="utf-8",
             errors="replace",
         )
         if result.returncode != 0:
-            print(f"Command {cmd} failed with return code {result.returncode}.")
-            print(f"Output: {result.stdout}")
-            print(f"Error: {result.stderr}")
-            sys.exit(result.returncode)
+            logger.error(f"Command {cmd} failed with return code {result.returncode}.")
+            logger.error(f"Output: {result.stdout}")
+            logger.error(f"Error: {result.stderr}")
+            if check:
+                sys.exit(result.returncode)
+        return result
 
 
 def run_ssh_command(host, cmd, port=None, dryrun=False, query=False):

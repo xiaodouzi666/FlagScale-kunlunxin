@@ -1,6 +1,7 @@
 import multiprocessing
 import os
 import shlex
+import sys
 import time
 
 from datetime import datetime
@@ -872,6 +873,7 @@ class CloudTrainRunner(RunnerBase):
         nproc_per_node,
         with_test=False,
         dryrun=False,
+        enable_monitoring=False,
     ):
         export_cmd = []
         for k, v in self.user_envs.items():
@@ -893,9 +895,17 @@ class CloudTrainRunner(RunnerBase):
             enable_monitoring=enable_monitoring,
         )
 
-        run_local_command(f"bash {host_run_script_file}", dryrun)
+        result = run_local_command(f"bash {host_run_script_file}", dryrun, check=False)
 
-    def run(self, with_test=False, dryrun=False):
+        # Exit with the same code as the training task
+        if result and result.returncode != 0:
+            logger.error(f"Training task failed with exit code {result.returncode}")
+            sys.exit(result.returncode)
+        elif result and result.returncode == 0:
+            logger.info("Training task completed successfully")
+            sys.exit(0)
+
+    def run(self, with_test=False, dryrun=False, enable_monitoring=False):
         if dryrun:
             logger.info("Dryrun mode is not supported in CloudRunner.")
             return
@@ -924,4 +934,5 @@ class CloudTrainRunner(RunnerBase):
             nproc_per_node,
             with_test=with_test,
             dryrun=dryrun,
+            enable_monitoring=enable_monitoring,
         )
